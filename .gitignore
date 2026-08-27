@@ -32,10 +32,18 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
 
 # vercel
 .vercel
 
+# local scripts output / secrets
+scripts/_auth_users_out.txt
+scripts/.env*
+.env.vercel.check
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+.vercel

@@ -14,30 +14,39 @@ export async function GET(
   }
 
   const supabase = createServiceClient();
-  const { data: agency } = await supabase
+  const { data: agency, error: dbError } = await supabase
     .from("agencies")
     .select("id, status, referral_code, base_item_url")
     .eq("referral_code", code)
     .maybeSingle();
 
-  if (!agency || agency.status !== "active") {
-    return NextResponse.json({ error: "Unknown or inactive code" }, { status: 404 });
+  if (dbError) {
+    return NextResponse.json({ error: "Database error" }, { status: 500 });
   }
 
-  let target: URL;
+  const active = agency && agency.status === "active";
+
+  let productBase: string;
   try {
-    const base =
-      (agency.base_item_url as string | null)?.trim() ||
+    productBase =
+      (active && (agency.base_item_url as string | null)?.trim()) ||
       getBaseConfig().productUrl;
-    target = new URL(base);
+    // validate URL
+    new URL(productBase);
   } catch {
     return NextResponse.json({ error: "Invalid product URL" }, { status: 500 });
   }
 
+  const target = new URL(productBase);
   target.searchParams.set("ref", code);
   target.searchParams.set("utm_source", "biohana_affiliate");
   target.searchParams.set("utm_medium", "referral");
   target.searchParams.set("utm_campaign", code);
+
+  if (!active) {
+    // Still send customer to checkout; sales sync only credits registered active codes
+    target.searchParams.set("biohana_ref_status", "unregistered");
+  }
 
   return NextResponse.redirect(target.toString(), 302);
 }

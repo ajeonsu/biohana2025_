@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/admin";
 import { getBaseConfig } from "@/lib/base/config";
 
-/** LP Buy → BASE with referral tracking query params (no coupon). */
+/** LP Buy → log click → BASE with referral tracking query params. */
 export async function GET(
   req: NextRequest,
   ctx: { params: Promise<{ code: string }> }
@@ -26,12 +26,27 @@ export async function GET(
 
   const active = agency && agency.status === "active";
 
+  // Record the buy click for registered codes. BASE checkout drops ?ref=,
+  // so sync attributes orders via this click window when the order payload has no code.
+  // Await so serverless does not kill the insert before it lands.
+  if (agency) {
+    const ua = req.headers.get("user-agent")?.slice(0, 500) || null;
+    const { error: clickError } = await supabase.from("referral_clicks").insert({
+      referral_code: code,
+      landing_path: req.nextUrl.pathname,
+      user_agent: ua,
+      clicked_at: new Date().toISOString(),
+    });
+    if (clickError) {
+      console.error("[go] referral_clicks insert failed", clickError.message);
+    }
+  }
+
   let productBase: string;
   try {
     productBase =
       (active && (agency.base_item_url as string | null)?.trim()) ||
       getBaseConfig().productUrl;
-    // validate URL
     new URL(productBase);
   } catch {
     return NextResponse.json({ error: "Invalid product URL" }, { status: 500 });
@@ -44,7 +59,6 @@ export async function GET(
   target.searchParams.set("utm_campaign", code);
 
   if (!active) {
-    // Still send customer to checkout; sales sync only credits registered active codes
     target.searchParams.set("biohana_ref_status", "unregistered");
   }
 

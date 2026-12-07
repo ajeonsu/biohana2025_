@@ -28,7 +28,11 @@ export function BaseConnectActions({
       }
       const r = json.result;
       setMessage(
-        `取得 ${r.fetched}件 / 保存 ${r.upserted}件 / 紹介なし ${r.skippedNoRef}件 / 不明コード ${r.skippedUnknownRef}件` +
+        `取得 ${r.fetched}件 / 保存 ${r.upserted}件` +
+          (r.attributedViaClick
+            ? `（うちクリック紐付け ${r.attributedViaClick}件）`
+            : "") +
+          ` / 紹介なし ${r.skippedNoRef}件 / 不明コード ${r.skippedUnknownRef}件` +
           (r.errors?.length ? ` / エラー: ${r.errors.slice(0, 3).join("; ")}` : "")
       );
     } catch (e) {

@@ -179,20 +179,61 @@ export type BaseOrderDetail = BaseOrderListItem & {
   }>;
 };
 
+/** BASE docs: start_ordered / end_ordered are `yyyy-mm-dd` (or with time), not unix. */
+export function toBaseOrderedDate(input: Date | number | string): string {
+  if (typeof input === "string" && /^\d{4}-\d{2}-\d{2}/.test(input)) {
+    return input.slice(0, 19).replace("T", " ");
+  }
+  const d = input instanceof Date ? input : new Date(input);
+  // BASE shops are JP; format calendar date in Asia/Tokyo.
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Tokyo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(d);
+  const y = parts.find((p) => p.type === "year")?.value;
+  const m = parts.find((p) => p.type === "month")?.value;
+  const day = parts.find((p) => p.type === "day")?.value;
+  return `${y}-${m}-${day}`;
+}
+
 export async function fetchOrdersPage(opts: {
   limit?: number;
   offset?: number;
-  startOrdered?: number;
-  endOrdered?: number;
+  /** `yyyy-mm-dd` or Date/unix ms/sec — converted for BASE */
+  startOrdered?: number | string | Date;
+  endOrdered?: number | string | Date;
 }) {
+  const start =
+    opts.startOrdered === undefined
+      ? undefined
+      : toBaseOrderedDate(
+          typeof opts.startOrdered === "number" && opts.startOrdered < 1e12
+            ? opts.startOrdered * 1000
+            : opts.startOrdered
+        );
+  const end =
+    opts.endOrdered === undefined
+      ? undefined
+      : toBaseOrderedDate(
+          typeof opts.endOrdered === "number" && opts.endOrdered < 1e12
+            ? opts.endOrdered * 1000
+            : opts.endOrdered
+        );
+
   return baseGet<{ orders?: BaseOrderListItem[] }>("/orders", {
     limit: opts.limit ?? 50,
     offset: opts.offset ?? 0,
-    start_ordered: opts.startOrdered,
-    end_ordered: opts.endOrdered,
+    start_ordered: start,
+    end_ordered: end,
   });
 }
 
 export async function fetchOrderDetail(uniqueKey: string) {
-  return baseGet<BaseOrderDetail>(`/orders/detail/${encodeURIComponent(uniqueKey)}`);
+  const raw = await baseGet<{ order?: BaseOrderDetail } & BaseOrderDetail>(
+    `/orders/detail/${encodeURIComponent(uniqueKey)}`
+  );
+  // BASE wraps detail as `{ order: { ... } }`
+  return (raw.order ?? raw) as BaseOrderDetail;
 }

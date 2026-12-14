@@ -1,6 +1,7 @@
 import type { Agency, Sale } from "@/lib/types";
 import {
   dedicatedUrl,
+  formatJstDateTime,
   monthKey,
   monthsAgo,
   startOfMonth,
@@ -112,7 +113,7 @@ export function salesToCsv(
     header.join(","),
     ...rows.map((r) =>
       [
-        r.sale_date,
+        formatJstDateTime(r.sale_date),
         r.order_number,
         r.agency_name,
         r.referral_code,

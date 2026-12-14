@@ -54,6 +54,25 @@ export function yen(amount: number) {
   }).format(amount);
 }
 
+const JST = "Asia/Tokyo";
+
+/** Sale datetime shown in the admin, always Japan time. */
+export function formatJstDateTime(iso: string) {
+  return new Date(iso).toLocaleString("ja-JP", { timeZone: JST });
+}
+
+/** Calendar month in Japan time, e.g. 2026-12. */
+export function jstMonthKey(iso: string | Date) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: JST,
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date(iso));
+  const year = parts.find((p) => p.type === "year")?.value;
+  const month = parts.find((p) => p.type === "month")?.value;
+  return `${year}-${month}`;
+}
+
 export function monthKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }

@@ -5,7 +5,7 @@ import {
   salesToCsv,
 } from "@/lib/admin-data";
 import { createClient } from "@/lib/supabase/server";
-import { dedicatedUrl, monthsAgo, yen } from "@/lib/referrals";
+import { dedicatedUrl, formatJstDateTime, jstMonthKey, monthsAgo, yen } from "@/lib/referrals";
 import { SalesFilters } from "@/components/SalesFilters";
 import Link from "next/link";
 
@@ -45,7 +45,7 @@ export default async function SalesPage({
 
   let filtered = sales;
   if (sp.month) {
-    filtered = filtered.filter((s) => s.sale_date.slice(0, 7) === sp.month);
+    filtered = filtered.filter((s) => jstMonthKey(s.sale_date) === sp.month);
   }
   if (sp.agency) {
     const codes = agencies
@@ -80,7 +80,7 @@ export default async function SalesPage({
   const csvHref = `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`;
 
   const months = Array.from(
-    new Set(sales.map((s) => s.sale_date.slice(0, 7)))
+    new Set(sales.map((s) => jstMonthKey(s.sale_date)))
   )
     .sort()
     .reverse();
@@ -143,7 +143,7 @@ export default async function SalesPage({
             {rows.map((r) => (
               <tr key={r.id} className="border-b border-stone-100">
                 <td className="px-3 py-2 whitespace-nowrap">
-                  {new Date(r.sale_date).toLocaleString("ja-JP")}
+                  {formatJstDateTime(r.sale_date)}
                 </td>
                 <td className="px-3 py-2 font-mono text-xs">{r.order_number}</td>
                 <td className="px-3 py-2">{r.agency_name}</td>

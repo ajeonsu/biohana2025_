@@ -5,7 +5,7 @@ import {
   dashboardStats,
 } from "@/lib/admin-data";
 import { createClient } from "@/lib/supabase/server";
-import { dedicatedUrl, monthsAgo, yen } from "@/lib/referrals";
+import { dedicatedUrl, formatJstDateTime, monthsAgo, yen } from "@/lib/referrals";
 import { MonthlyChart } from "@/components/MonthlyChart";
 import { EditAgencyForm } from "@/components/EditAgencyForm";
 import type { Agency } from "@/lib/types";
@@ -106,7 +106,7 @@ export default async function AgencyDetailPage({
             {mine.map((s) => (
               <tr key={s.id} className="border-b border-stone-100">
                 <td className="px-3 py-2 whitespace-nowrap">
-                  {new Date(s.sale_date).toLocaleString("ja-JP")}
+                  {formatJstDateTime(s.sale_date)}
                 </td>
                 <td className="px-3 py-2 font-mono text-xs">{s.order_number}</td>
                 <td className="px-3 py-2">{s.product_name}</td>
